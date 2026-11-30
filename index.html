@@ -801,6 +801,7 @@ nav.tabs button .badge{background:var(--red);color:#fff;border-radius:9px;paddin
 .cfcsub{font-size:12px;color:var(--dim)}
 .cfvtodo{padding:8px 12px;font-size:12px;border-color:rgba(255,210,74,.5);color:var(--gold)}
 .cfcell{display:flex;flex-direction:column;gap:4px}
+.dfrase{display:block;max-width:340px;margin:6px auto 0;font-size:14px;line-height:1.45;color:var(--txt);font-style:italic}
 .cfcell .cfm{flex:1}
 .cftienda{background:none;border:1px solid var(--line2);color:var(--muted);cursor:pointer;padding:6px 4px;
   font-family:'Barlow Condensed';font-weight:700;font-size:11px;letter-spacing:.08em}
@@ -4404,8 +4405,8 @@ async function comprarMarco(k){
       marcos[k] = 1;
       return {coins: coins - precio};
     });
-    sonidoLogro();
-    toast(`✓ <b>${m.n}</b> es tuyo · ya te lo puedes poner`);
+    /* ya es tuyo: ahora te lo traen en un care package */
+    lanzarCofre(m);
   }catch(err){
     toast(err.message === 'ya-lo-tienes' ? 'Ese marco ya lo tienes'
         : err.message === 'sin-coins' ? `Te faltan coins: cuesta ${precio}`
@@ -4441,9 +4442,29 @@ async function ponerMarcoFoto(k){
 
 /* ---- el care package: cae del cielo, aterriza, y al tocarlo se abre ---- */
 let cofrePremio = null, cofreAbriendo = false;
+/* si viene de la tienda, aqui va el marco ya pagado: la caja cae igual, pero
+   al abrirla sale ese, sin tirar dado ni gastar un cofre */
+let cofreCompra = null;
 
-function lanzarCofre(){
-  if(!COFRE || !COFRE.porAbrir || cofreAbriendo) return;
+/* lo que dice la caja cuando lo compraste: humor negro de la casa */
+const FRASES_COMPRA = [
+  'Tus coins murieron por una buena causa. Que descansen en paz. 🪦',
+  'Tu cartera acaba de entrar a intensivo. El marco, eso sí, está perfecto.',
+  'Ni el cliente que te dejó en visto te dolió tanto como estas coins.',
+  'Lo pagaste caro, pero tranquilo: el riñón todavía no hizo falta.',
+  'Se fue el dinero, llegó el marco. Así es la vida: unos nacen y otros se gastan.'
+];
+let ultimaFrase = -1;
+function fraseCompra(){
+  let i; do { i = Math.floor(Math.random() * FRASES_COMPRA.length); } while(i === ultimaFrase && FRASES_COMPRA.length > 1);
+  ultimaFrase = i;
+  return FRASES_COMPRA[i];
+}
+
+function lanzarCofre(compra){
+  if(cofreAbriendo) return;
+  cofreCompra = compra || null;
+  if(!cofreCompra && (!COFRE || !COFRE.porAbrir)) return;
   cofrePremio = null;
   const ov = $('#dropOverlay');
   ov.className = 'overlay dropov on cayendo';
@@ -4459,12 +4480,14 @@ async function abrirCaja(){
   const ov = $('#dropOverlay');
   if(!ov.classList.contains('listo') || cofreAbriendo) return;
   cofreAbriendo = true;
-  const m = tirarMarco();
+  const compra = cofreCompra;
+  const m = compra || tirarMarco();
   ov.classList.replace('listo', 'abriendo');
   if(m.legendario) ov.classList.add('legend');
   if(m.elite) ov.classList.add('elite');
   sonidoLogro();
-  try{
+  /* lo comprado ya quedo guardado al pagar; solo el cofre de verdad se escribe aqui */
+  if(!compra) try{
     const marcos = {...((COFRE && COFRE.marcos) || {})};
     marcos[m.k] = (marcos[m.k] || 0) + 1;
     await cofreRef().set({marcos, porAbrir: Math.max(0, (COFRE.porAbrir||1) - 1),
@@ -4474,17 +4497,20 @@ async function abrirCaja(){
     cerrarDrop(); cofreAbriendo = false; return;
   }
   cofrePremio = m;
+  cofreCompra = null;
   setTimeout(()=>{
     ov.classList.replace('abriendo', 'abierto');
     const rep = ((COFRE && COFRE.marcos) || {})[m.k] || 1;
     $('#dropHint').textContent = '';
     $('#dropRes').innerHTML = `
-      ${m.elite ? `<div class="domg">OH… OMG!!!<small>¿DE VERDAD?</small></div>`
+      ${compra ? `<div class="domg">¡NO PUEDE SER!<small>COMPRADO</small></div>`
+        : m.elite ? `<div class="domg">OH… OMG!!!<small>¿DE VERDAD?</small></div>`
         : m.legendario ? `<div class="domg">OMG!!<small>NO PUEDE SER</small></div>` : ''}
       <div class="dkick">${m.elite ? '✦ ÉLITE ✦' : m.legendario ? '★ LEGENDARIO ★' : 'MARCO ' + m.rar}</div>
       <img src="${m.img}" alt="" class="dimg">
       <div class="dnom">${m.n}</div>
-      <div class="dsub">${rep > 1 ? `Repetido · ya tienes ×${rep} · lo vendes por 🪙${PRECIO_VENTA[rarezaKey(m)]}` : '¡Nuevo en tu colección!'}</div>
+      <div class="dsub">${compra ? `<span class="dfrase">${fraseCompra()}</span>`
+        : rep > 1 ? `Repetido · ya tienes ×${rep} · lo vendes por 🪙${PRECIO_VENTA[rarezaKey(m)]}` : '¡Nuevo en tu colección!'}</div>
       <div class="dacc">
         <button class="btn-amber" onclick="ponerMarcoFoto('${m.k}');cerrarDrop()">PONÉRMELO</button>
         ${(COFRE && COFRE.porAbrir) ? `<button class="btn-ghost" onclick="lanzarCofre()">OTRO (${COFRE.porAbrir})</button>` : ''}
