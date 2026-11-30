@@ -865,7 +865,7 @@ nav.tabs button .badge{background:var(--red);color:#fff;border-radius:9px;paddin
 /* con marco, el emblema se abre arriba y abajo para que el arte no pise el nombre ni el panel de encima */
 .emblem.conmarco{padding-top:58px}
 .emblem.conmarco .cs{margin-top:84px}
-.marcofoto{position:absolute;width:330px;left:50%;top:calc(58px + 106px);transform:translate(-50%,-50%) translateY(14px);
+.marcofoto{position:absolute;width:330px;left:50%;top:calc(58px + 106px);transform:translate(-50%,-50%) translateY(var(--dy,14px));
   pointer-events:none;z-index:4}
 .marcofoto.leg{animation:legBrilla 2.2s ease-in-out infinite}
 /* el elite (season 4): mas dificil que el legendario, brilla en morado */
@@ -895,6 +895,25 @@ body.poke .topbar{border-bottom-color:transparent;
 body.poke .logo:after{content:'⚡';font-size:.7em;margin-left:6px;vertical-align:middle;
   display:inline-block;animation:calab 3.8s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){ body.poke .logo:after{animation:none} }
+/* ---- season 5, solo en diciembre: los colores de GTA VI (rosa neón, morado
+   de atardecer y turquesa de Vice City) sobre el mismo app COD; no se mueve
+   nada de sitio, solo cambia la paleta ---- */
+body.gta{
+  --amber:#ff2d95;  --amber2:#ff7ac0;   /* el naranja de siempre pasa a rosa neón */
+  --lime:#ffb13b;                       /* el lima pasa a naranja de atardecer */
+  --cyan:#2de2e6;                       /* turquesa de la playa */
+  --gold:#ffd24a;
+}
+body.gta #bg{background:
+  radial-gradient(1200px 700px at 78% 10%, rgba(255,45,149,.16), transparent 60%),
+  radial-gradient(900px 600px at 12% 90%, rgba(45,226,230,.09), transparent 60%),
+  radial-gradient(800px 500px at 50% 110%, rgba(255,177,59,.10), transparent 65%),
+  linear-gradient(180deg,#120818 0%,#0a0610 55%,#050307 100%)}
+body.gta .topbar{border-bottom-color:transparent;
+  box-shadow:inset 0 -1px 0 rgba(255,45,149,.55), 0 1px 0 rgba(45,226,230,.35)}
+body.gta .logo:after{content:'🌴';font-size:.7em;margin-left:6px;vertical-align:middle;
+  display:inline-block;animation:calab 3.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){ body.gta .logo:after{animation:none} }
 /* ---- toque de Halloween: solo en octubre, sin mover nada de sitio ---- */
 body.halloween{background-image:radial-gradient(ellipse 70% 40% at 50% 100%,rgba(122,52,170,.10),transparent 70%)}
 body.halloween .topbar{border-bottom-color:transparent;
@@ -1980,7 +1999,9 @@ const TEMPORADAS = [
   {desde:'2026-10', n:3, nombre:'THE HAUNTING', lema:'En Marvin consigues los BB',
    poster:'s3/promo.webp'},
   {desde:'2026-11', n:4, nombre:'POKÉMON', lema:'¡Atrápalo ya!',
-   poster:'s4/promo.webp'}
+   poster:'s4/promo.webp'},
+  {desde:'2026-12', n:5, nombre:'GTA VI VIBES', lema:'Style. Grind. Dominate.',
+   poster:'s5/promo.webp'}
 ];
 
 /* Lo nuevo de cada mes: sale en el recap justo antes de arrancar, y en el
@@ -2000,6 +2021,11 @@ const NOVEDADES = {
     {img:'cofre/care-s4.webp', t:'CARE PACKAGE POKÉMON', d:'Marcos nuevos: Bosque, Volcán, Marea y el legendario Tormenta (1%)'},
     {img:'cofre/melite.webp', t:'MARCO ÉLITE', d:'Nuevo en el care package · más difícil que el legendario (0.5%)'},
     {ico:'😱', t:'OMG', d:'Si te sale el legendario o el élite, se entera todo el mundo'}
+  ],
+  '2026-12': [
+    {img:'s5/sticker-vice.webp', t:'SEASON 5 · GTA VI VIBES', d:'Pase nuevo con los colores de Vice City y el sticker del jefe en el 50'},
+    {img:'cofre/care-s5.webp', t:'CARE PACKAGE VICE CITY', d:'Ocean Drive, Leonida, Night Ride, Neón · legendario Rey de Vice (1%) · épico El Golpe (0.5%)'},
+    {ico:'🪙', t:'COINS', d:'Vende tus repetidos y compra los marcos que no te han salido'}
   ]
 };
 function temporadaDe(clave){
@@ -2007,6 +2033,50 @@ function temporadaDe(clave){
   return TEMPORADAS.filter(t => t.desde <= c).slice(-1)[0] || TEMPORADAS[0];
 }
 const temporada = () => temporadaDe();
+
+/* temporada 5, GTA VI VIBES: atardecer de Vice City; el escudo del poster y
+   el sticker del jefe de premio */
+const COS_S5 = {
+  fondo: [
+    {k:'',          n:'Sin fondo',     lv:0},
+    {k:'s5playa',   n:'OCEAN DRIVE',   lv:10, css:'radial-gradient(ellipse at 50% 120%,#2de2e6,transparent 55%),radial-gradient(ellipse at 80% -10%,#ff2d95,transparent 55%),linear-gradient(170deg,#1a0a2a,#05040c)'},
+    {k:'s5sunset',  n:'SUNSET',        lv:20, css:'radial-gradient(circle at 50% 78%,#ffb13b 0 9%,#ff5f6d 10%,transparent 34%),linear-gradient(180deg,#2a0b3d,#7a1f5c 55%,#ff7a59)'},
+    {k:'s5neon',    n:'NEÓN',          lv:30, css:'radial-gradient(ellipse at 15% 0%,#ff2d95,transparent 50%),radial-gradient(ellipse at 90% 100%,#7b2cbf,transparent 55%),linear-gradient(160deg,#12051c,#040208)'},
+    {k:'s5vice',    n:'VICE CITY',     lv:42, css:'linear-gradient(125deg,#ff2d95,#7b2cbf,#2de2e6,#ff2d95)', anim:true}
+  ],
+  titulo: [
+    {k:'',               n:'Sin título',       lv:0},
+    {k:'TURISTA',        n:'TURISTA',          lv:3},
+    {k:'BUSCAVIDAS',     n:'BUSCAVIDAS',       lv:15},
+    {k:'LADRÓN DE AUTOS',n:'LADRÓN DE AUTOS',  lv:25},
+    {k:'JEFE DE BANDA',  n:'JEFE DE BANDA',    lv:35},
+    {k:'CAPO',           n:'CAPO',             lv:45},
+    {k:'REY DE VICE',    n:'REY DE VICE',      lv:50}
+  ],
+  emote: [
+    {k:'',          n:'Ninguno',   lv:0},
+    {k:'🌴',        n:'🌴',        lv:5},
+    {k:'🕶️',        n:'🕶️',        lv:18},
+    {k:'🚁',        n:'🚁',        lv:26},
+    {k:'💸',        n:'💸',        lv:34},
+    {k:'s5escudo',  n:'ESCUDO VICE', lv:42, img:'s5/em-escudo.webp'},
+    {k:'s5vice',    n:'VICE BOSS', lv:50, img:'s5/sticker-vice.webp', legendario:true}
+  ],
+  marco: [
+    {k:'',       n:'Sin marco',  lv:0},
+    {k:'bronce', n:'BRONCE',     lv:8},
+    {k:'plata',  n:'PLATA',      lv:22},
+    {k:'oro',    n:'ORO',        lv:38},
+    {k:'legend', n:'LEGENDARIO', lv:50}
+  ],
+  color: [
+    {k:'',       n:'Blanco', lv:0},
+    {k:'cian',   n:'CIAN',   lv:12},
+    {k:'lima',   n:'LIMA',   lv:28},
+    {k:'ambar',  n:'ÁMBAR',  lv:40},
+    {k:'dorado', n:'DORADO', lv:50}
+  ]
+};
 
 /* temporada 4, POKÉMON: los cuatro orbes del emblema y la Master Ball de premio */
 const COS_S4 = {
@@ -2183,7 +2253,7 @@ const CAT_LABEL = {fondo:'Fondo del perfil', titulo:'Título', emote:'Emote',
                    marco:'Marco del avatar', color:'Color del nombre'};
 
 /* el catalogo vigente segun la temporada en curso */
-const SETS = {1: COS_S1, 2: COS_S2, 3: COS_S3, 4: COS_S4};
+const SETS = {1: COS_S1, 2: COS_S2, 3: COS_S3, 4: COS_S4, 5: COS_S5};
 function catalogo(){ return SETS[temporada().n] || COS_S1; }
 
 /* busca en el catalogo de ahora y, si no esta, en todos: alguien puede llevar
@@ -2661,29 +2731,46 @@ async function publicarLogros(){
    Vive en `cofres/{uid}`. `reclamos` guarda la clave de cada cofre ya dado
    ("v:2026-10-01:0" por ventas, "l:2026-10-01" por entrar), asi recalcular
    nunca regala dos veces el mismo. */
+/* `h` es el hueco del centro de cada dibujo, medido sobre la imagen:
+   [ancho %, alto %, cuanto se corre su centro hacia abajo %]. Con eso cada
+   marco se agranda hasta que la foto quepa en el hueco y se centra en ella. */
 const MARCOS_FOTO = [
-  {k:'m1',   t:3, n:'SEGADOR',      img:'cofre/m1.webp',   rar:'HALLOWEEN'},
-  {k:'m2',   t:3, n:'TÓXICO',       img:'cofre/m2.webp',   rar:'HALLOWEEN'},
-  {k:'m3',   t:3, n:'ESPECTRAL',    img:'cofre/m3.webp',   rar:'HALLOWEEN'},
-  {k:'m4',   t:3, n:'GATO NEGRO',   img:'cofre/m4.webp',   rar:'HALLOWEEN'},
-  {k:'m5',   t:3, n:'CALABAZAS',    img:'cofre/m5.webp',   rar:'HALLOWEEN'},
-  {k:'m6',   t:3, n:'CUERVO',       img:'cofre/m6.webp',   rar:'HALLOWEEN'},
-  {k:'mleg', t:3, n:'REY CALABAZA', img:'cofre/mleg.webp', rar:'LEGENDARIO', legendario:true},
-  {k:'p1',     t:4, n:'BOSQUE',            img:'cofre/p1.webp',     rar:'POKÉMON'},
-  {k:'p2',     t:4, n:'VOLCÁN',            img:'cofre/p2.webp',     rar:'POKÉMON'},
-  {k:'p3',     t:4, n:'MAREA',             img:'cofre/p3.webp',     rar:'POKÉMON'},
-  {k:'pleg',   t:4, n:'TORMENTA',          img:'cofre/pleg.webp',   rar:'LEGENDARIO', legendario:true},
-  {k:'melite', t:4, n:'MAESTRO ELEMENTAL', img:'cofre/melite.webp', rar:'ÉLITE', elite:true}
+  {k:'m1',   t:3, n:'SEGADOR',      img:'cofre/m1.webp',   rar:'HALLOWEEN', h:[67,61,-6]},
+  {k:'m2',   t:3, n:'TÓXICO',       img:'cofre/m2.webp',   rar:'HALLOWEEN', h:[67,65,-6.6]},
+  {k:'m3',   t:3, n:'ESPECTRAL',    img:'cofre/m3.webp',   rar:'HALLOWEEN', h:[60,55,-1.7]},
+  {k:'m4',   t:3, n:'GATO NEGRO',   img:'cofre/m4.webp',   rar:'HALLOWEEN', h:[71,58,-1.4]},
+  {k:'m5',   t:3, n:'CALABAZAS',    img:'cofre/m5.webp',   rar:'HALLOWEEN', h:[70,63,-4]},
+  {k:'m6',   t:3, n:'CUERVO',       img:'cofre/m6.webp',   rar:'HALLOWEEN', h:[64,53,-0.9]},
+  {k:'mleg', t:3, n:'REY CALABAZA', img:'cofre/mleg.webp', rar:'LEGENDARIO', legendario:true, h:[60,50,-6.6]},
+  {k:'p1',     t:4, n:'BOSQUE',            img:'cofre/p1.webp',     rar:'POKÉMON', h:[73,64,-1.1]},
+  {k:'p2',     t:4, n:'VOLCÁN',            img:'cofre/p2.webp',     rar:'POKÉMON', h:[68,65,-3.3]},
+  {k:'p3',     t:4, n:'MAREA',             img:'cofre/p3.webp',     rar:'POKÉMON', h:[69,64,-3]},
+  {k:'pleg',   t:4, n:'TORMENTA',          img:'cofre/pleg.webp',   rar:'LEGENDARIO', legendario:true, h:[72,63,-2.6]},
+  {k:'melite', t:4, n:'MAESTRO ELEMENTAL', img:'cofre/melite.webp', rar:'ÉLITE', elite:true, h:[62,53,-0.3]},
+  /* season 5, GTA VI VIBES: cuatro normales, el legendario de la corona y el epico */
+  {k:'g1',     t:5, n:'OCEAN DRIVE',  img:'cofre/g1.webp',     rar:'VICE CITY', h:[75,73,3.8]},
+  {k:'g2',     t:5, n:'LEONIDA',      img:'cofre/g2.webp',     rar:'VICE CITY', h:[76,58,-3]},   // ajustado a ojo: el helicoptero engaña la medida
+  {k:'g3',     t:5, n:'NIGHT RIDE',   img:'cofre/g3.webp',     rar:'VICE CITY', h:[62,65,0.2]},
+  {k:'g4',     t:5, n:'NEÓN',         img:'cofre/g4.webp',     rar:'VICE CITY', h:[74,72,2.4]},
+  {k:'gleg',   t:5, n:'REY DE VICE',  img:'cofre/gleg.webp',   rar:'LEGENDARIO', legendario:true, h:[70,62,-0.9]},
+  {k:'gelite', t:5, n:'EL GOLPE',     img:'cofre/gelite.webp', rar:'ÉPICO', elite:true, h:[76,65,-1.4]}
 ];
+/* tamaño y corrimiento del marco encima de la foto del perfil (190x212): el
+   hueco tiene que cubrir la foto; entre 300 y 360 px para que no se desborde */
+function encajeMarco(m){
+  const [an, al, dy] = m.h || [67, 61, -4];
+  const w = Math.round(Math.min(360, Math.max(300, 182 / (an/100), 196 / (al/100))));
+  return `width:${w}px;--dy:${(-dy/100*w).toFixed(1)}px`;
+}
 /* el dibujo del care package de cada temporada */
-const CARE_IMG = {3:'cofre/care.webp', 4:'cofre/care-s4.webp'};
+const CARE_IMG = {3:'cofre/care.webp', 4:'cofre/care-s4.webp', 5:'cofre/care-s5.webp'};
 /* la temporada del cofre va por el dia real, no por el mes que estes mirando */
 const temporadaCofre = () => {
   const n = temporadaDe(HOY_REAL.slice(0,7)).n;
   return Math.max(...MARCOS_FOTO.map(m => m.t).filter(t => t <= n));
 };
 const poolCofre = () => MARCOS_FOTO.filter(m => m.t === temporadaCofre());
-const careImg = () => CARE_IMG[temporadaCofre()] || CARE_IMG[3];
+const careImg = () => CARE_IMG[Math.max(...Object.keys(CARE_IMG).map(Number).filter(t => t <= temporadaCofre()))];
 const PROB_LEGENDARIO = 0.01;
 const PROB_ELITE = 0.005;
 /* ---- coins: los repetidos se venden y con eso se compra lo que no ha salido.
@@ -2694,7 +2781,7 @@ const PROB_ELITE = 0.005;
 const rarezaKey = m => m.elite ? 'elite' : m.legendario ? 'legendario' : 'normal';
 const PRECIO_VENTA  = {normal: 10, legendario: 150, elite: 225};
 const PRECIO_COMPRA = {normal: 40, legendario: 600, elite: 900};
-const rarezaMarco = m => m.elite ? `ÉLITE · ${PROB_ELITE*100}%` : m.legendario ? `LEGENDARIO · ${PROB_LEGENDARIO*100}%` : m.rar;
+const rarezaMarco = m => m.elite ? `${m.rar} · ${PROB_ELITE*100}%` : m.legendario ? `LEGENDARIO · ${PROB_LEGENDARIO*100}%` : m.rar;
 const claseMarco = m => m.elite ? 'eli' : m.legendario ? 'leg' : '';
 const VENTAS_POR_COFRE = 3;
 const LOGIN_CICLO = 7;
@@ -3461,6 +3548,7 @@ function renderTabs(){
 function render(){
   document.body.classList.toggle('halloween', today.getMonth() === 9);   // octubre
   document.body.classList.toggle('poke', today.getMonth() === 10);       // noviembre, season 4
+  document.body.classList.toggle('gta', today.getMonth() === 11);        // diciembre, season 5
   renderTabs();
   const r = ranked();
   const m = me();
@@ -4506,7 +4594,7 @@ async function abrirCaja(){
       ${compra ? `<div class="domg">¡NO PUEDE SER!<small>COMPRADO</small></div>`
         : m.elite ? `<div class="domg">OH… OMG!!!<small>¿DE VERDAD?</small></div>`
         : m.legendario ? `<div class="domg">OMG!!<small>NO PUEDE SER</small></div>` : ''}
-      <div class="dkick">${m.elite ? '✦ ÉLITE ✦' : m.legendario ? '★ LEGENDARIO ★' : 'MARCO ' + m.rar}</div>
+      <div class="dkick">${m.elite ? `✦ ${m.rar} ✦` : m.legendario ? '★ LEGENDARIO ★' : 'MARCO ' + m.rar}</div>
       <img src="${m.img}" alt="" class="dimg">
       <div class="dnom">${m.n}</div>
       <div class="dsub">${compra ? `<span class="dfrase">${fraseCompra()}</span>`
@@ -5001,7 +5089,7 @@ function viewPerfil(){
           </div>
         </div>
         ${(()=>{ const mf = marcoFotoBy(lk.marcoFoto||'');   /* el marco de cofre, encima de la foto */
-          return mf ? `<img class="marcofoto ${claseMarco(mf)}" src="${mf.img}" alt="">` : ''; })()}
+          return mf ? `<img class="marcofoto ${claseMarco(mf)}" src="${mf.img}" style="${encajeMarco(mf)}" alt="">` : ''; })()}
         <div class="cs">
           <div class="n"><span class="${lk.color||''}">${m.nm}</span>${emoteHTML(uid,'grande')}${
             yo?`<button class="editcs" onclick="openRename()" title="Cambiar callsign">✎</button>`:''}</div>
