@@ -793,6 +793,22 @@ nav.tabs button .badge{background:var(--red);color:#fff;border-radius:9px;paddin
 .cfmr{font-size:8.5px;letter-spacing:.14em;color:var(--dim)}
 .cfm.leg .cfmr{color:var(--gold)}
 .cfme{font-family:'Barlow Condensed';font-size:10px;letter-spacing:.1em;color:var(--amber);margin-top:4px}
+/* ---- coins y tienda de marcos ---- */
+.cfcoins{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin:14px 18px 0;padding:10px 12px;border:1px solid rgba(255,210,74,.35);background:rgba(255,210,74,.06)}
+.cfcn{font-family:'Barlow Condensed';font-size:15px;letter-spacing:.14em;color:var(--muted)}
+.cfcn b{font-size:24px;color:var(--gold);margin:0 2px}
+.cfcsub{font-size:12px;color:var(--dim)}
+.cfvtodo{padding:8px 12px;font-size:12px;border-color:rgba(255,210,74,.5);color:var(--gold)}
+.cfcell{display:flex;flex-direction:column;gap:4px}
+.cfcell .cfm{flex:1}
+.cftienda{background:none;border:1px solid var(--line2);color:var(--muted);cursor:pointer;padding:6px 4px;
+  font-family:'Barlow Condensed';font-weight:700;font-size:11px;letter-spacing:.08em}
+.cftienda.vende{border-color:rgba(255,210,74,.45);color:var(--gold)}
+.cftienda.vende:hover{background:rgba(255,210,74,.1)}
+.cftienda.compra{border-color:rgba(74,208,122,.5);color:var(--green)}
+.cftienda.compra:hover:not(:disabled){background:rgba(74,208,122,.1)}
+.cftienda:disabled{opacity:.4;cursor:not-allowed}
 /* ---- el care package cayendo ---- */
 .dropov{z-index:97;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#1b2433,#05070a 72%)}
 .dropcielo{position:absolute;inset:0;pointer-events:none;opacity:.5;
@@ -2669,6 +2685,14 @@ const poolCofre = () => MARCOS_FOTO.filter(m => m.t === temporadaCofre());
 const careImg = () => CARE_IMG[temporadaCofre()] || CARE_IMG[3];
 const PROB_LEGENDARIO = 0.01;
 const PROB_ELITE = 0.005;
+/* ---- coins: los repetidos se venden y con eso se compra lo que no ha salido.
+   Vender da la cuarta parte de lo que cuesta comprar, asi el cofre sigue
+   siendo la forma rapida y la tienda la segura. Solo se vende lo repetido
+   (siempre te queda uno) y solo se compra lo de la temporada en curso que
+   todavia no tienes. Las coins viven en `cofres/{uid}.coins`. */
+const rarezaKey = m => m.elite ? 'elite' : m.legendario ? 'legendario' : 'normal';
+const PRECIO_VENTA  = {normal: 10, legendario: 150, elite: 225};
+const PRECIO_COMPRA = {normal: 40, legendario: 600, elite: 900};
 const rarezaMarco = m => m.elite ? `ÉLITE · ${PROB_ELITE*100}%` : m.legendario ? `LEGENDARIO · ${PROB_LEGENDARIO*100}%` : m.rar;
 const claseMarco = m => m.elite ? 'eli' : m.legendario ? 'leg' : '';
 const VENTAS_POR_COFRE = 3;
@@ -4259,7 +4283,9 @@ function pintarCofres(){
      lo que ya tienes, porque eso ya no sale */
   const pool = poolCofre();
   const viejos = MARCOS_FOTO.filter(m => m.t < temporadaCofre() && mios[m.k]);
-  const tarjeta = m => tarjetaMarco(m, mios, puesto);
+  const coins = c.coins || 0;
+  const tarjeta = m => tarjetaMarco(m, mios, puesto, coins, pool.includes(m));
+  const repes = repetidosVendibles(mios);
   $('#cofreCuerpo').innerHTML = `
     <div class="cfhead">
       <img src="${careImg()}" alt="" class="cfcare ${n?'late':''}">
@@ -4267,6 +4293,12 @@ function pintarCofres(){
         <div class="cfn"><b>${n}</b> ${n===1?'cofre':'cofres'} por abrir</div>
         <button class="btn-amber" ${n?'':'disabled'} onclick="lanzarCofre()">${n?'ABRIR CARE PACKAGE':'SIN COFRES'}</button>
       </div>
+    </div>
+
+    <div class="cfcoins">
+      <div class="cfcn">🪙 <b>${coins}</b> COINS</div>
+      ${repes.n ? `<button class="btn-ghost cfvtodo" onclick="venderTodosRepetidos()">VENDER ${repes.n} REPETIDO${repes.n===1?'':'S'} · +🪙${repes.total}</button>`
+        : `<span class="cfcsub">Vende tus repetidos para sacar coins</span>`}
     </div>
 
     <div class="cfsec">ENTRA CADA DÍA · ${ciclo.length} DE ${LOGIN_CICLO}</div>
@@ -4285,20 +4317,117 @@ function pintarCofres(){
     <div class="cfmarcos">${pool.map(tarjeta).join('')}</div>
     ${viejos.length ? `<div class="cfsec">DE TEMPORADAS ANTERIORES</div>
     <div class="cfmarcos">${viejos.map(tarjeta).join('')}</div>` : ''}
-    <div class="vhint">Los repetidos se acumulan. El marco se ve alrededor de tu foto en el perfil.</div>`;
+    <div class="vhint">Los repetidos se venden por coins y con las coins compras los marcos que no te han salido. El marco se ve alrededor de tu foto en el perfil.</div>`;
 }
 
-/* la tarjeta de un marco en la coleccion del cofre */
-function tarjetaMarco(m, mios, puesto){
-  const cant = mios[m.k] || 0, on = puesto === m.k;
-  return `<button class="cfm ${cant?'':'bloq'} ${on?'on':''} ${claseMarco(m)}"
+/* la tarjeta de un marco en la coleccion del cofre, con su boton de tienda
+   debajo: vender si esta repetido, comprar si falta y es de esta temporada */
+function tarjetaMarco(m, mios, puesto, coins = 0, comprable = false){
+  const cant = mios[m.k] || 0, on = puesto === m.k, r = rarezaKey(m);
+  const tienda = cant > 1
+    ? `<button class="cftienda vende" onclick="venderMarco('${m.k}')">VENDER 1 · +🪙${PRECIO_VENTA[r]}</button>`
+    : !cant && comprable
+      ? `<button class="cftienda compra" ${coins >= PRECIO_COMPRA[r] ? `onclick="comprarMarco('${m.k}')"` : 'disabled'}
+           title="${coins >= PRECIO_COMPRA[r] ? '' : `Te faltan ${PRECIO_COMPRA[r] - coins} coins`}">COMPRAR · 🪙${PRECIO_COMPRA[r]}</button>`
+      : '';
+  return `<div class="cfcell"><button class="cfm ${cant?'':'bloq'} ${on?'on':''} ${claseMarco(m)}"
     ${cant ? `onclick="ponerMarcoFoto('${on?'':m.k}')"` : 'disabled'}>
     <img src="${m.img}" alt="" loading="lazy">
     ${cant>1?`<span class="cfx">×${cant}</span>`:''}
     <div class="cfmn">${m.n}</div>
     <div class="cfmr">${rarezaMarco(m)}</div>
     <div class="cfme">${!cant ? '🔒' : on ? '✓ PUESTO · quitar' : 'PONÉRMELO'}</div>
-  </button>`;
+  </button>${tienda}</div>`;
+}
+
+/* lo que se puede vender: de cada marco, todos menos uno */
+function repetidosVendibles(mios){
+  let n = 0, total = 0;
+  MARCOS_FOTO.forEach(m => { const sobran = Math.max(0, (mios[m.k] || 0) - 1);
+    n += sobran; total += sobran * PRECIO_VENTA[rarezaKey(m)]; });
+  return {n, total};
+}
+
+/* todo en transaccion: si abres un cofre o vendes desde otro cel a la vez, el
+   conteo de marcos y de coins no se pisa */
+async function tiendaCofre(cambio){
+  return db().runTransaction(async tx => {
+    const snap = await tx.get(cofreRef());
+    const d = snap.exists ? snap.data() : {};
+    const marcos = {...(d.marcos || {})};
+    const res = cambio(marcos, d.coins || 0);
+    tx.set(cofreRef(), {marcos, coins: res.coins, actualizado: Date.now()}, {merge: true});
+    return res;
+  });
+}
+
+async function venderMarco(k){
+  const m = marcoFotoBy(k); if(!m) return;
+  try{
+    await tiendaCofre((marcos, coins) => {
+      if((marcos[k] || 0) < 2) throw new Error('sin-repetido');
+      marcos[k] -= 1;
+      return {coins: coins + PRECIO_VENTA[rarezaKey(m)]};
+    });
+    sonidoMoneda();
+    toast(`🪙 <b>+${PRECIO_VENTA[rarezaKey(m)]}</b> · vendiste un ${m.n} repetido`);
+  }catch(err){
+    toast(err.message === 'sin-repetido' ? 'Ese ya no está repetido' : 'No se pudo vender: ' + (err.code || err.message));
+  }
+}
+
+async function venderTodosRepetidos(){
+  const {n, total} = repetidosVendibles((COFRE && COFRE.marcos) || {});
+  if(!n) return;
+  if(!confirm(`¿Vender ${n} repetido${n===1?'':'s'} por ${total} coins? De cada marco te queda uno.`)) return;
+  try{
+    const res = await tiendaCofre((marcos, coins) => {
+      let gana = 0;
+      MARCOS_FOTO.forEach(m => { const sobran = Math.max(0, (marcos[m.k] || 0) - 1);
+        if(sobran){ marcos[m.k] = 1; gana += sobran * PRECIO_VENTA[rarezaKey(m)]; } });
+      return {coins: coins + gana, gana};
+    });
+    sonidoMoneda();
+    toast(`🪙 <b>+${res.gana}</b> coins por tus repetidos`);
+  }catch(err){ toast('No se pudo vender: ' + (err.code || err.message)); }
+}
+
+async function comprarMarco(k){
+  const m = marcoFotoBy(k); if(!m) return;
+  const precio = PRECIO_COMPRA[rarezaKey(m)];
+  if(!poolCofre().includes(m)){ toast('Ese marco ya no está en la tienda'); return; }
+  if(!confirm(`¿Comprar ${m.n} por ${precio} coins?`)) return;
+  try{
+    await tiendaCofre((marcos, coins) => {
+      if(marcos[k]) throw new Error('ya-lo-tienes');
+      if(coins < precio) throw new Error('sin-coins');
+      marcos[k] = 1;
+      return {coins: coins - precio};
+    });
+    sonidoLogro();
+    toast(`✓ <b>${m.n}</b> es tuyo · ya te lo puedes poner`);
+  }catch(err){
+    toast(err.message === 'ya-lo-tienes' ? 'Ese marco ya lo tienes'
+        : err.message === 'sin-coins' ? `Te faltan coins: cuesta ${precio}`
+        : 'No se pudo comprar: ' + (err.code || err.message));
+  }
+}
+
+/* un tintineo corto de moneda */
+function sonidoMoneda(){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    const ctx = sonidoMedalla._ctx || (sonidoMedalla._ctx = new AC());
+    if(ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime;
+    [[1568, 0], [2093, .08]].forEach(([f, dt]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(f, t + dt);
+      g.gain.setValueAtTime(.0001, t + dt); g.gain.exponentialRampToValueAtTime(.05, t + dt + .01);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dt + .18);
+      o.connect(g).connect(ctx.destination); o.start(t + dt); o.stop(t + dt + .2);
+    });
+  }catch(e){}
 }
 
 async function ponerMarcoFoto(k){
@@ -4355,7 +4484,7 @@ async function abrirCaja(){
       <div class="dkick">${m.elite ? '✦ ÉLITE ✦' : m.legendario ? '★ LEGENDARIO ★' : 'MARCO ' + m.rar}</div>
       <img src="${m.img}" alt="" class="dimg">
       <div class="dnom">${m.n}</div>
-      <div class="dsub">${rep > 1 ? `Repetido · ya tienes ×${rep}` : '¡Nuevo en tu colección!'}</div>
+      <div class="dsub">${rep > 1 ? `Repetido · ya tienes ×${rep} · lo vendes por 🪙${PRECIO_VENTA[rarezaKey(m)]}` : '¡Nuevo en tu colección!'}</div>
       <div class="dacc">
         <button class="btn-amber" onclick="ponerMarcoFoto('${m.k}');cerrarDrop()">PONÉRMELO</button>
         ${(COFRE && COFRE.porAbrir) ? `<button class="btn-ghost" onclick="lanzarCofre()">OTRO (${COFRE.porAbrir})</button>` : ''}
